@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crônicas do Mestre - RPG D&D</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://js.puter.com/v2/"></script>
+  <!-- Fontes Clássicas (Cinzel + Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#121214',
+            slatecard: '#1c1c21',
+            slatedeep: '#16161a',
+            gold: '#c8a258',
+            goldlight: '#e2c27d',
+            parchment: '#e8e4dc',
+            crimson: '#8f2424',
+          },
+          fontFamily: {
+            serif: ['Cinzel', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #121214;
+      color: #e8e4dc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      height: 100%;
+    }
+    .font-cinzel { font-family: 'Cinzel', Georgia, serif; }
+    
+    /* Custom Scrollbar discreta */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #121214; }
+    ::-webkit-scrollbar-thumb { background: #3b3529; border-radius: 4px; }
+
+    /* Animação de rolagem de dado */
+    @keyframes diceSpin {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.18) rotate(90deg); }
+      50% { transform: scale(0.95) rotate(180deg); }
+      75% { transform: scale(1.12) rotate(270deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+    .animate-dice {
+      animation: diceSpin 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Textura sutil de pergaminho escuro para mensagens do Mestre */
+    .dm-card {
+      background: linear-gradient(145deg, #212026 0%, #19181d 100%);
+      border-left: 3px solid #c8a258;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Pulso suave no botão de rolagem solicitada */
+    @keyframes goldPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(200, 162, 88, 0.45); }
+      50% { box-shadow: 0 0 16px 2px rgba(200, 162, 88, 0.35); }
+    }
+    .btn-roll-prompt {
+      animation: goldPulse 2.2s infinite;
+    }
+
+    /* Transição suave entre telas */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-parchment flex justify-center min-h-screen">
+
+  <!-- Container Principal Mobile-First -->
+  <div id="app" class="w-full max-w-md min-h-screen flex flex-col bg-obsidian relative shadow-2xl border-x border-[#2a2720]">
+
+    <!-- Toast / Notificação Flutuante (Sem alert()) -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#24211b] border border-gold text-goldlight text-xs font-medium shadow-xl transition-all duration-300 max-w-[90vw] text-center">
+    </div>
+
+    <!-- ==================== TELA 1: CRIAÇÃO DE PERSONAGEM ==================== -->
+    <section id="screen-create" class="flex-1 flex flex-col p-5 pb-10 overflow-y-auto fade-in">
+      <div class="text-center mt-2 mb-6">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slatecard border border-gold/50 mb-3 shadow-lg">
+          <!-- Ícone D20 SVG -->
+          <svg class="w-8 h-8 text-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <h1 class="font-cinzel text-2xl font-bold text-gold tracking-wide">Crônicas do Mestre</h1>
+        <p class="text-xs text-parchment/60 mt-1">RPG Clássico • Mestre por Inteligência Artificial</p>
+      </div>
+
+      <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-4 space-y-5 shadow-lg">
+        <!-- Nome -->
+        <div>
+          <label class="block text-xs font-semibold text-goldlight uppercase tracking-wider mb-1.5">Nome do Herói</label>
+          <input id="input-name" type="text" maxlength="24" placeholder="Ex: Eldrin, Thorin, Lyra..."
+            class="w-full px-3.5 py-3 rounded-xl bg-slatedeep border border-[#3a3428] text-parchment placeholder-parchment/30 focus:outline-none focus:border-gold text-sm transition" />
+        </div>
+
+        <!-- Raça -->
+        <div>
+          <label class="block text-xs font-semibold text-goldlight uppercase tracking-wider mb-1.5">Raça</label>
+          <div id="race-options" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Classe -->
+        <div>
+          <label class="block text-xs font-semibold text-goldlight uppercase tracking-wider mb-1.5">Classe</label>
+          <div id="class-options" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Cenário Inicial -->
+        <div>
+          <label class="block text-xs font-semibold text-goldlight uppercase tracking-wider mb-1.5">Cenário Inicial</label>
+          <div id="scenario-options" class="space-y-2"></div>
+        </div>
+
+        <!-- Resumo rápido dos atributos -->
+        <div class="bg-slatedeep/80 border border-[#2c281f] rounded-xl p-3">
+          <p class="text-[11px] text-parchment/60 uppercase tracking-wider mb-2 text-center">Atributos Base Estimados</p>
+          <div id="preview-stats" class="grid grid-cols-6 gap-1 text-center"></div>
+        </div>
+
+
+        <button id="btn-start-game" type="button"
+          class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#a8823c] via-gold to-[#a8823c] text-obsidian font-cinzel font-bold text-sm tracking-wider shadow-lg active:scale-[0.98] transition">
+          Iniciar Aventura
+        </button>
+
+        <div class="border-t border-[#2f2b22] pt-4 space-y-2">
+          <p class="text-xs font-semibold text-goldlight">Jogar em grupo</p>
+          <button id="btn-host" type="button" class="w-full py-2.5 px-4 rounded-xl border border-gold/60 text-goldlight text-xs font-semibold">Criar sala</button>
+          <div class="flex gap-2">
+            <input id="input-room" maxlength="6" placeholder="Código da sala" aria-label="Código da sala" class="w-full px-3.5 py-3 rounded-xl bg-slatedeep border border-[#3a3428] text-sm focus:outline-none focus:border-gold uppercase min-w-0" />
+            <button id="btn-join" type="button" class="shrink-0 py-2.5 px-4 rounded-xl border border-gold/60 text-goldlight text-xs font-semibold">Entrar</button>
+          </div>
+        </div>
+
+        <!-- Botão Continuar se houver save -->
+        <button id="btn-continue-game" type="button" class="hidden w-full py-2.5 rounded-xl bg-transparent border border-gold/40 text-goldlight text-xs font-medium active:scale-[0.98] transition">
+          Continuar Campanha Salva
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TELA 2: JOGO PRINCIPAL (ABAS) ==================== -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col h-[100dvh] max-h-[100dvh] overflow-hidden">
+
+      <!-- Cabeçalho Compacto -->
+      <header class="shrink-0 bg-slatecard/95 border-b border-[#2e2a21] px-4 py-2.5 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-obsidian border border-gold/50 flex items-center justify-center shrink-0">
+            <span id="hdr-class-icon" class="text-base">⚔️</span>
+          </div>
+          <div class="min-w-0">
+            <h2 id="hdr-name" class="font-cinzel text-sm font-bold text-gold truncate leading-tight">Herói</h2>
+            <p id="hdr-sub" class="text-[11px] text-parchment/60 truncate">Humano • Guerreiro • Nv 1</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Mini barra de HP -->
+          <div class="text-right">
+            <div class="text-[10px] font-semibold text-parchment/80"><span id="hdr-hp">20</span>/<span id="hdr-hp-max">20</span> HP</div>
+            <div class="w-16 h-1.5 bg-obsidian rounded-full overflow-hidden border border-[#363128]">
+              <div id="hdr-hp-bar" class="h-full bg-crimson transition-all duration-300" style="width: 100%"></div>
+            </div>
+          </div>
+          <button id="btn-reset-menu" title="Nova Campanha" class="p-2 rounded-lg bg-obsidian border border-[#332e24] text-parchment/60 hover:text-gold transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="party-bar" class="hidden shrink-0 flex gap-2 overflow-x-auto px-3 py-1.5 bg-slatedeep border-b border-[#2e2a21] text-[11px]"></div>
+
+      <!-- Área de Conteúdo das Abas -->
+      <main class="flex-1 overflow-hidden relative">
+
+        <!-- ABA 1: AVENTURA (CHAT DO MESTRE) -->
+        <div id="tab-adventure" class="tab-panel h-full flex flex-col">
+          <!-- Lista de Mensagens -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto px-3.5 py-4 space-y-3.5"></div>
+
+          <!-- Painel de Controles Inferiores (Ações Rápidas + Input) -->
+          <div class="shrink-0 bg-slatecard border-t border-[#2e2a21] px-3 pt-2.5 pb-3 space-y-2">
+            <!-- Ações Rápidas Sugeridas pela IA -->
+            <div id="quick-actions" class="flex flex-col gap-1.5"></div>
+
+            <!-- Campo de Texto Livre -->
+            <form id="chat-form" class="flex items-center gap-2">
+              <input id="chat-input" type="text" placeholder="Descreva sua ação livre..." autocomplete="off"
+                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slatedeep border border-[#3a3428] text-parchment placeholder-parchment/35 text-sm focus:outline-none focus:border-gold transition" />
+              <button id="btn-send" type="submit"
+                class="shrink-0 px-4 py-2.5 rounded-xl bg-gold text-obsidian font-semibold text-sm active:scale-95 transition flex items-center justify-center">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="22" y1="2" x2="11" y2="13"></line>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- ABA 2: FICHA DO PERSONAGEM -->
+        <div id="tab-sheet" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-4">
+          <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-4 shadow-md">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 id="sheet-name" class="font-cinzel text-lg font-bold text-gold">Nome</h3>
+                <p id="sheet-meta" class="text-xs text-parchment/70">Raça • Classe</p>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-obsidian border border-gold/40 text-center">
+                <span class="block text-[9px] uppercase text-goldlight tracking-wider">Nível</span>
+                <span id="sheet-level" class="font-cinzel text-base font-bold text-gold">1</span>
+              </div>
+            </div>
+
+            <!-- Barra de HP -->
+            <div class="mb-3">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-parchment/80 font-medium">Pontos de Vida (HP)</span>
+                <span class="font-semibold"><span id="sheet-hp">20</span> / <span id="sheet-hp-max">20</span></span>
+              </div>
+              <div class="w-full h-3 bg-obsidian rounded-full overflow-hidden border border-[#3a3428]">
+                <div id="sheet-hp-bar" class="h-full bg-gradient-to-r from-[#6b1a1a] to-[#b52e2e] transition-all duration-300" style="width: 100%"></div>
+              </div>
+            </div>
+
+            <!-- CA, XP e Ouro -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div class="bg-slatedeep border border-[#2e2a21] rounded-xl p-2.5 text-center">
+                <span class="block text-[10px] text-parchment/60 uppercase">CA</span>
+                <span id="sheet-ac" class="font-cinzel text-lg font-bold text-parchment">12</span>
+              </div>
+              <div class="bg-slatedeep border border-[#2e2a21] rounded-xl p-2.5 text-center">
+                <span class="block text-[10px] text-parchment/60 uppercase">XP</span>
+                <span id="sheet-xp" class="font-cinzel text-lg font-bold text-goldlight">0</span>
+              </div>
+              <div class="bg-slatedeep border border-[#2e2a21] rounded-xl p-2.5 text-center">
+                <span class="block text-[10px] text-parchment/60 uppercase">Ouro</span>
+                <span id="sheet-gold" class="font-cinzel text-lg font-bold text-gold">15</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Atributos Clássicos D&D -->
+          <div>
+            <h4 class="font-cinzel text-sm font-bold text-gold mb-2.5 px-1">Atributos</h4>
+            <div id="sheet-attributes" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- Cenário Atual -->
+          <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-3.5">
+            <span class="block text-[10px] uppercase tracking-wider text-goldlight mb-1">Cenário Atual</span>
+            <p id="sheet-scenario" class="text-xs text-parchment/85"></p>
+          </div>
+        </div>
+
+        <!-- ABA 3: INVENTÁRIO -->
+        <div id="tab-inventory" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="font-cinzel text-base font-bold text-gold">Mochila & Equipamentos</h3>
+            <span class="text-xs text-goldlight bg-slatecard border border-gold/30 px-2.5 py-1 rounded-lg">
+              🪙 <span id="inv-gold">15</span> po
+            </span>
+          </div>
+          <div id="inventory-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- ABA 4: DADOS -->
+        <div id="tab-dice" class="tab-panel hidden h-full overflow-y-auto p-4 space-y-4">
+          <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-5 text-center shadow-md">
+            <p class="text-[11px] uppercase tracking-wider text-parchment/60 mb-2">Resultado da Rolagem</p>
+            <div id="dice-result-box" class="w-24 h-24 mx-auto rounded-2xl bg-slatedeep border-2 border-gold flex items-center justify-center shadow-lg">
+              <span id="dice-result-num" class="font-cinzel text-4xl font-bold text-gold">20</span>
+            </div>
+            <p id="dice-result-detail" class="text-xs text-parchment/75 mt-3 min-h-[16px]">Escolha um dado abaixo para rolar</p>
+          </div>
+
+          <!-- Modificador de Atributo Opcional -->
+          <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-3">
+            <label class="block text-[11px] uppercase tracking-wider text-goldlight mb-1.5">Somar Modificador (Opcional)</label>
+            <select id="dice-mod-select" class="w-full px-3 py-2.5 rounded-xl bg-slatedeep border border-[#3a3428] text-parchment text-xs focus:outline-none focus:border-gold">
+              <option value="NONE">Sem modificador (+0)</option>
+              <option value="FOR">Força (FOR)</option>
+              <option value="DES">Destreza (DES)</option>
+              <option value="CON">Constituição (CON)</option>
+              <option value="INT">Inteligência (INT)</option>
+              <option value="SAB">Sabedoria (SAB)</option>
+              <option value="CAR">Carisma (CAR)</option>
+            </select>
+          </div>
+
+          <!-- Botões Poliédricos -->
+          <div class="grid grid-cols-4 gap-2">
+            <button data-die="4" class="die-btn py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D4</button>
+            <button data-die="6" class="die-btn py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D6</button>
+            <button data-die="8" class="die-btn py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D8</button>
+            <button data-die="10" class="die-btn py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D10</button>
+            <button data-die="12" class="die-btn py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D12</button>
+            <button data-die="20" class="die-btn py-3 rounded-xl bg-gradient-to-b from-[#2c2519] to-slatecard border border-gold font-cinzel font-bold text-sm text-goldlight active:scale-95 transition">D20</button>
+            <button data-die="100" class="die-btn col-span-2 py-3 rounded-xl bg-slatecard border border-[#363128] hover:border-gold font-cinzel font-bold text-sm text-gold active:scale-95 transition">D100</button>
+          </div>
+
+          <!-- Histórico de Rolagens -->
+          <div>
+            <h4 class="font-cinzel text-xs font-bold text-goldlight uppercase tracking-wider mb-2 px-1">Histórico Recente</h4>
+            <div id="dice-history" class="space-y-1.5 text-xs"></div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- Barra de Navegação Inferior Fixa -->
+      <nav class="shrink-0 bg-slatecard border-t border-[#2f2b22] grid grid-cols-4 h-16 z-30">
+        <button data-tab="adventure" class="nav-btn flex flex-col items-center justify-center gap-1 text-gold border-t-2 border-gold transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span class="text-[10px] font-medium">Aventura</span>
+        </button>
+        <button data-tab="sheet" class="nav-btn flex flex-col items-center justify-center gap-1 text-parchment/55 border-t-2 border-transparent transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span class="text-[10px] font-medium">Ficha</span>
+        </button>
+        <button data-tab="inventory" class="nav-btn flex flex-col items-center justify-center gap-1 text-parchment/55 border-t-2 border-transparent transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+          <span class="text-[10px] font-medium">Inventário</span>
+        </button>
+        <button data-tab="dice" class="nav-btn flex flex-col items-center justify-center gap-1 text-parchment/55 border-t-2 border-transparent transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon><line x1="12" y1="22" x2="12" y2="12"></line></svg>
+          <span class="text-[10px] font-medium">Dados</span>
+        </button>
+      </nav>
+
+    </section>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * CONFIGURAÇÕES & DADOS BASE DE D&D
+     *************************************************************************/
+    const STORAGE_KEY = 'cronicas_do_mestre_save_v1';
+    const AI_MODEL = 'gemini-3.5-flash-lite'; // via Puter.js, sem chave
+    const ROOM_PREFIX = 'cronicas-mestre-';
+
+    const RACES = [
+      { id: 'Humano', label: 'Humano', bonus: { FOR: 1, DES: 1, CON: 1, INT: 1, SAB: 1, CAR: 1 }, desc: '+1 em todos os atributos' },
+      { id: 'Elfo', label: 'Elfo', bonus: { DES: 2, INT: 1 }, desc: '+2 DES, +1 INT' },
+      { id: 'Anão', label: 'Anão', bonus: { CON: 2, FOR: 1 }, desc: '+2 CON, +1 FOR' },
+      { id: 'Halfling', label: 'Halfling', bonus: { DES: 2, CAR: 1 }, desc: '+2 DES, +1 CAR' },
+    ];
+
+    const CLASSES = [
+      {
+        id: 'Guerreiro', icon: '⚔️', hpBase: 14, acBase: 15,
+        stats: { FOR: 15, DES: 12, CON: 14, INT: 8, SAB: 10, CAR: 10 },
+        items: [
+          { nome: 'Espada Longa', qtd: 1, tipo: 'equipamento', desc: 'Lâmina de aço forjado (1d8 corte).' },
+          { nome: 'Escudo de Carvalho', qtd: 1, tipo: 'equipamento', desc: 'Concede +2 na CA.' },
+          { nome: 'Poção de Cura', qtd: 2, tipo: 'consumivel', cura: 8, desc: 'Restaura 8 pontos de HP.' }
+        ]
+      },
+      {
+        id: 'Mago', icon: '🔮', hpBase: 10, acBase: 11,
+        stats: { FOR: 8, DES: 12, CON: 12, INT: 15, SAB: 13, CAR: 10 },
+        items: [
+          { nome: 'Cajado Arcano', qtd: 1, tipo: 'equipamento', desc: 'Canaliza energia mágica.' },
+          { nome: 'Grimório Antigo', qtd: 1, tipo: 'equipamento', desc: 'Contém suas magias conhecidas.' },
+          { nome: 'Poção de Cura', qtd: 2, tipo: 'consumivel', cura: 8, desc: 'Restaura 8 pontos de HP.' }
+        ]
+      },
+      {
+        id: 'Ladino', icon: '🗡️', hpBase: 11, acBase: 13,
+        stats: { FOR: 10, DES: 15, CON: 12, INT: 13, SAB: 10, CAR: 12 },
+        items: [
+          { nome: 'Adagas Gêmeas', qtd: 2, tipo: 'equipamento', desc: 'Leves e silenciosas (1d4).' },
+          { nome: 'Gazua de Ladino', qtd: 1, tipo: 'equipamento', desc: 'Ferramentas para abrir fechaduras.' },
+          { nome: 'Poção de Cura', qtd: 2, tipo: 'consumivel', cura: 8, desc: 'Restaura 8 pontos de HP.' }
+        ]
+      },
+      {
+        id: 'Clérigo', icon: '✨', hpBase: 12, acBase: 14,
+        stats: { FOR: 12, DES: 10, CON: 13, INT: 10, SAB: 15, CAR: 12 },
+        items: [
+          { nome: 'Maça Sagrada', qtd: 1, tipo: 'equipamento', desc: 'Abençoada contra mortos-vivos.' },
+          { nome: 'Símbolo Sagrado', qtd: 1, tipo: 'equipamento', desc: 'Amuleto de fé e proteção.' },
+          { nome: 'Poção de Cura', qtd: 3, tipo: 'consumivel', cura: 8, desc: 'Restaura 8 pontos de HP.' }
+        ]
+      }
+    ];
+
+    const SCENARIOS = [
+      { id: 'Masmorra Esquecida', icon: '🕯️', desc: 'Câmaras úmidas de pedra antiga, ecos metálicos e segredos sepultados.' },
+      { id: 'Taverna Sombria', icon: '🍺', desc: 'Sussurros em cantos escuros, mercenários e um contrato perigoso.' },
+      { id: 'Floresta Amaldiçoada', icon: '🌲', desc: 'Névoa espessa, raízes retorcidas e olhos que observam da escuridão.' }
+    ];
+
+    const ATTR_NAMES = {
+      FOR: 'Força', DES: 'Destreza', CON: 'Constituição',
+      INT: 'Inteligência', SAB: 'Sabedoria', CAR: 'Carisma'
+    };
+
+    /*************************************************************************
+     * ESTADO GLOBAL
+     *************************************************************************/
+    let createSelection = {
+      race: 'Humano',
+      cls: 'Guerreiro',
+      scenario: 'Masmorra Esquecida'
+    };
+
+    let gameState = {
+      started: false,
+      character: null,
+      scenario: '',
+      messages: [], // { role: 'dm' | 'player' | 'system', text: string, rollPrompt?: object, rollDone?: boolean }
+      quickActions: [],
+      apiHistory: [], // histórico simplificado para a Gemini API
+      diceHistory: [],
+      pendingRoll: null,
+      isLoading: false
+    };
+
+    // role: 'solo' | 'host' | 'client'. O host é a autoridade: guarda o estado e chama a IA.
+    let net = { role: 'solo', peer: null, conns: new Map(), host: null, code: '' };
+    let queue = [];
+    const me = () => gameState.character.name;
+    const party = () => Object.values(gameState.party || { solo: gameState.character });
+    const findChar = n => party().find(c => c.name.toLowerCase() === String(n || '').toLowerCase());
+
+    /*************************************************************************
+     * UTILITÁRIOS
+     *************************************************************************/
+    function getMod(score) {
+      return Math.floor((score - 10) / 2);
+    }
+
+    function formatMod(mod) {
+      return mod >= 0 ? `+${mod}` : `${mod}`;
+    }
+
+    function showToast(msg, duration = 2600) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    function saveGame() {
+      if (net.role === 'client') return; // não sobrescreve a campanha local
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) { /* Ignora falha de quota */ }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function calculateStats(raceId, clsId) {
+      const r = RACES.find(x => x.id === raceId);
+      const c = CLASSES.find(x => x.id === clsId);
+      const stats = { ...c.stats };
+      Object.entries(r.bonus).forEach(([k, v]) => {
+        stats[k] = (stats[k] || 10) + v;
+      });
+      return stats;
+    }
+
+    /*************************************************************************
+     * RENDERIZAÇÃO: TELA DE CRIAÇÃO
+     *************************************************************************/
+    function renderCreateScreen() {
+      const raceBox = document.getElementById('race-options');
+      raceBox.innerHTML = RACES.map(r => {
+        const active = createSelection.race === r.id;
+        return `
+          <button type="button" data-race="${r.id}"
+            class="p-2.5 rounded-xl border text-left transition active:scale-[0.98] ${active ? 'bg-[#2a241a] border-gold text-goldlight' : 'bg-slatedeep border-[#302b22] text-parchment/80'}">
+            <div class="font-semibold text-xs">${r.label}</div>
+            <div class="text-[10px] opacity-70 mt-0.5">${r.desc}</div>
+          </button>`;
+      }).join('');
+
+      raceBox.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          createSelection.race = btn.dataset.race;
+          renderCreateScreen();
+        });
+      });
+
+      const classBox = document.getElementById('class-options');
+      classBox.innerHTML = CLASSES.map(c => {
+        const active = createSelection.cls === c.id;
+        return `
+          <button type="button" data-cls="${c.id}"
+            class="p-2.5 rounded-xl border text-left transition active:scale-[0.98] ${active ? 'bg-[#2a241a] border-gold text-goldlight' : 'bg-slatedeep border-[#302b22] text-parchment/80'}">
+            <div class="font-semibold text-xs flex items-center gap-1.5"><span>${c.icon}</span>${c.id}</div>
+            <div class="text-[10px] opacity-70 mt-0.5">HP ${c.hpBase} • CA ${c.acBase}</div>
+          </button>`;
+      }).join('');
+
+      classBox.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          createSelection.cls = btn.dataset.cls;
+          renderCreateScreen();
+        });
+      });
+
+      const scenBox = document.getElementById('scenario-options');
+      scenBox.innerHTML = SCENARIOS.map(s => {
+        const active = createSelection.scenario === s.id;
+        return `
+          <button type="button" data-scen="${s.id}"
+            class="w-full p-2.5 rounded-xl border text-left flex items-start gap-2.5 transition active:scale-[0.99] ${active ? 'bg-[#2a241a] border-gold text-goldlight' : 'bg-slatedeep border-[#302b22] text-parchment/80'}">
+            <span class="text-base mt-0.5">${s.icon}</span>
+            <div>
+              <div class="font-semibold text-xs">${s.id}</div>
+              <div class="text-[10px] opacity-70">${s.desc}</div>
+            </div>
+          </button>`;
+      }).join('');
+
+      scenBox.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          createSelection.scenario = btn.dataset.scen;
+          renderCreateScreen();
+        });
+      });
+
+      const stats = calculateStats(createSelection.race, createSelection.cls);
+      document.getElementById('preview-stats').innerHTML = Object.entries(stats).map(([k, v]) => `
+        <div class="bg-slatecard rounded-lg py-1.5 border border-[#2d2820]">
+          <div class="text-[9px] text-parchment/55">${k}</div>
+          <div class="text-xs font-bold text-gold">${v}</div>
+        </div>
+      `).join('');
+
+      const saved = loadGame();
+      const continueBtn = document.getElementById('btn-continue-game');
+      if (saved && saved.started && saved.character) {
+        continueBtn.classList.remove('hidden');
+        continueBtn.textContent = `Continuar: ${saved.character.name} (${saved.character.cls})`;
+      } else {
+        continueBtn.classList.add('hidden');
+      }
+    }
+
+    /*************************************************************************
+     * NAVEGAÇÃO DE ABAS
+     *************************************************************************/
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.classList.toggle('text-gold', active);
+        btn.classList.toggle('border-gold', active);
+        btn.classList.toggle('text-parchment/55', !active);
+        btn.classList.toggle('border-transparent', !active);
+      });
+    }
+
+    /*************************************************************************
+     * RENDERIZAÇÃO DO JOGO
+     *************************************************************************/
+    function renderAll() {
+      if (!gameState.character) return;
+      renderHeader();
+      renderChat();
+      renderQuickActions();
+      renderSheet();
+      renderInventory();
+      renderDiceHistory();
+      renderParty();
+      broadcast();
+    }
+
+    function renderParty() {
+      const bar = document.getElementById('party-bar');
+      bar.classList.toggle('hidden', net.role === 'solo');
+      bar.innerHTML = `<button type="button" id="btn-copy" class="shrink-0 text-gold font-bold">Sala ${escapeHtml(net.code)} (copiar convite)</button>` +
+        party().map(c => `<span class="shrink-0 px-2 rounded-full border border-[#3a3428]">${c.icon ? escapeHtml(c.icon) : ''} ${escapeHtml(c.name)} ${Number(c.hp)}/${Number(c.hpMax)}</span>`).join('');
+      document.getElementById('btn-copy').onclick = () => navigator.clipboard.writeText(`${location.origin}${location.pathname}?sala=${net.code}`)
+        .then(() => showToast('Convite copiado!'), () => showToast(`Código: ${net.code}`));
+    }
+
+    function renderHeader() {
+      const ch = gameState.character;
+      const pct = Math.max(0, Math.min(100, Math.round((ch.hp / ch.hpMax) * 100)));
+      document.getElementById('hdr-class-icon').textContent = ch.icon;
+      document.getElementById('hdr-name').textContent = ch.name;
+      document.getElementById('hdr-sub').textContent = `${ch.race} • ${ch.cls} • Nv ${ch.level}`;
+      document.getElementById('hdr-hp').textContent = ch.hp;
+      document.getElementById('hdr-hp-max').textContent = ch.hpMax;
+      document.getElementById('hdr-hp-bar').style.width = `${pct}%`;
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = gameState.messages.map((m, idx) => {
+        if (m.role === 'player') {
+          return `
+            <div class="flex justify-end fade-in">
+              <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-[#2c2519] border border-gold/40 text-parchment text-sm leading-relaxed shadow">
+                ${net.role !== 'solo' && m.author ? `<b class="block text-[11px] text-gold">${escapeHtml(m.author)}</b>` : ''}${escapeHtml(m.text)}
+              </div>
+            </div>`;
+        }
+        if (m.role === 'system') {
+          return `
+            <div class="flex justify-center fade-in">
+              <div class="px-3 py-1 rounded-full bg-slatedeep border border-[#322d23] text-[11px] text-goldlight/90">
+                ${escapeHtml(m.text)}
+              </div>
+            </div>`;
+        }
+
+        // Mensagem do Mestre (DM)
+        let rollButtonHtml = '';
+        if (m.rollPrompt && !m.rollDone && m.rollPrompt.jogador && m.rollPrompt.jogador !== me()) {
+          rollButtonHtml = `<p class="mt-2 text-[11px] text-goldlight/80">Aguardando ${escapeHtml(m.rollPrompt.jogador)} rolar os dados.</p>`;
+        } else if (m.rollPrompt && !m.rollDone) {
+          const attr = ATTR_NAMES[m.rollPrompt.atributo] ? m.rollPrompt.atributo : 'DES';
+          const cdText = m.rollPrompt.cd ? ` • CD ${Number(m.rollPrompt.cd)}` : '';
+          const motivo = m.rollPrompt.motivo ? ` — ${escapeHtml(m.rollPrompt.motivo)}` : '';
+          rollButtonHtml = `
+            <div class="mt-3 pt-2.5 border-t border-gold/20">
+              <p class="text-[11px] text-goldlight/90 mb-2">Teste solicitado: <strong>${attr}</strong>${cdText}${motivo}</p>
+              <button type="button" data-roll-idx="${idx}"
+                class="btn-roll-prompt w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#a8823c] via-gold to-[#a8823c] text-obsidian font-cinzel font-bold text-xs tracking-wide flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                🎲 Rolar ${escapeHtml(m.rollPrompt.dado || 'd20').toUpperCase()} (${attr} ${formatMod(getMod(gameState.character.stats[attr] || 10))})
+              </button>
+            </div>`;
+        }
+
+        return `
+          <div class="flex items-start gap-2.5 fade-in">
+            <div class="w-8 h-8 rounded-xl bg-obsidian border border-gold/50 flex items-center justify-center shrink-0 mt-0.5 text-sm shadow">
+              🧙
+            </div>
+            <div class="dm-card flex-1 px-3.5 py-3 rounded-2xl rounded-tl-sm text-sm text-parchment/95 leading-relaxed">
+              <div class="font-cinzel text-[10px] font-bold text-gold uppercase tracking-widest mb-1">Mestre</div>
+              <div class="whitespace-pre-line">${escapeHtml(m.text)}</div>
+              ${rollButtonHtml}
+            </div>
+          </div>`;
+      }).join('');
+
+      if (gameState.isLoading) {
+        box.innerHTML += `
+          <div class="flex items-center gap-2.5 fade-in">
+            <div class="w-8 h-8 rounded-xl bg-obsidian border border-gold/40 flex items-center justify-center text-sm">🧙</div>
+            <div class="dm-card px-4 py-3 rounded-2xl rounded-tl-sm text-xs text-goldlight/80 flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-gold animate-pulse"></span>
+              O Mestre está narrando...
+            </div>
+          </div>`;
+      }
+
+      box.querySelectorAll('[data-roll-idx]').forEach(btn => {
+        btn.addEventListener('click', () => handleRequestedRoll(Number(btn.dataset.rollIdx)));
+      });
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderQuickActions() {
+      const box = document.getElementById('quick-actions');
+      if (gameState.isLoading || !gameState.quickActions || gameState.quickActions.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = gameState.quickActions.slice(0, 3).map(act => `
+        <button type="button" data-action="${escapeHtml(act)}"
+          class="w-full text-left px-3 py-2 rounded-xl bg-slatedeep border border-gold/30 hover:border-gold text-xs text-goldlight active:scale-[0.99] transition truncate">
+          ▸ ${escapeHtml(act)}
+        </button>
+      `).join('');
+
+      box.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sendPlayerAction(btn.dataset.action);
+        });
+      });
+    }
+
+    function renderSheet() {
+      const ch = gameState.character;
+      const pct = Math.max(0, Math.min(100, Math.round((ch.hp / ch.hpMax) * 100)));
+      document.getElementById('sheet-name').textContent = ch.name;
+      document.getElementById('sheet-meta').textContent = `${ch.race} • ${ch.cls}`;
+      document.getElementById('sheet-level').textContent = ch.level;
+      document.getElementById('sheet-hp').textContent = ch.hp;
+      document.getElementById('sheet-hp-max').textContent = ch.hpMax;
+      document.getElementById('sheet-hp-bar').style.width = `${pct}%`;
+      document.getElementById('sheet-ac').textContent = ch.ac;
+      document.getElementById('sheet-xp').textContent = ch.xp;
+      document.getElementById('sheet-gold').textContent = ch.gold;
+      document.getElementById('sheet-scenario').textContent = gameState.scenario;
+
+      document.getElementById('sheet-attributes').innerHTML = Object.entries(ch.stats).map(([k, v]) => {
+        const mod = getMod(v);
+        return `
+          <div class="bg-slatecard border border-[#322d23] rounded-2xl p-3 text-center shadow">
+            <div class="text-[10px] font-semibold text-goldlight uppercase tracking-wider">${k}</div>
+            <div class="font-cinzel text-2xl font-bold text-parchment my-0.5">${v}</div>
+            <div class="inline-block px-2 py-0.5 rounded-full bg-obsidian border border-gold/40 text-xs font-bold text-gold">
+              ${formatMod(mod)}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderInventory() {
+      const ch = gameState.character;
+      document.getElementById('inv-gold').textContent = ch.gold;
+      const list = document.getElementById('inventory-list');
+      if (!ch.inventory.length) {
+        list.innerHTML = `<div class="text-center py-10 text-xs text-parchment/50 bg-slatecard rounded-2xl border border-[#2f2b22]">Sua mochila está vazia.</div>`;
+        return;
+      }
+
+      list.innerHTML = ch.inventory.map((item, idx) => {
+        const isConsumable = item.tipo === 'consumivel' || /poção|elixir|erva/i.test(item.nome);
+        return `
+          <div class="bg-slatecard border border-[#2f2b22] rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-parchment truncate">${escapeHtml(item.nome)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-obsidian border border-[#3a3428] text-goldlight">x${item.qtd}</span>
+              </div>
+              <p class="text-[11px] text-parchment/60 mt-0.5">${escapeHtml(item.desc || 'Item de aventura.')}</p>
+            </div>
+            ${isConsumable ? `
+              <button type="button" data-use-idx="${idx}"
+                class="shrink-0 px-3 py-1.5 rounded-xl bg-gold/20 border border-gold text-goldlight text-xs font-semibold active:scale-95 transition">
+                Usar
+              </button>` : ''}
+          </div>`;
+      }).join('');
+
+      list.querySelectorAll('[data-use-idx]').forEach(btn => {
+        btn.addEventListener('click', () => useInventoryItem(Number(btn.dataset.useIdx)));
+      });
+    }
+
+    function useInventoryItem(idx) {
+      if (net.role === 'client') return net.host.send({ type: 'use', idx });
+      useItem(gameState.character, idx);
+    }
+
+    function useItem(ch, idx) {
+      const item = ch.inventory[idx];
+      if (!item || !(item.tipo === 'consumivel' || /poção|elixir|erva/i.test(item.nome))) return;
+
+      const heal = item.cura || 8;
+      if (ch.hp >= ch.hpMax) {
+        if (ch === gameState.character) showToast('Seu HP já está cheio!');
+        return;
+      }
+      ch.hp = Math.min(ch.hpMax, ch.hp + heal);
+      item.qtd -= 1;
+      if (item.qtd <= 0) ch.inventory.splice(idx, 1);
+
+      gameState.messages.push({ role: 'system', text: `${ch.name} usou ${item.nome} e recuperou ${heal} HP.` });
+      if (ch === gameState.character) showToast(`+${heal} HP restaurado!`);
+      saveGame();
+      renderAll();
+    }
+
+    function renderDiceHistory() {
+      const box = document.getElementById('dice-history');
+      if (!gameState.diceHistory.length) {
+        box.innerHTML = `<div class="text-parchment/45 text-center py-4 bg-slatecard/50 rounded-xl border border-[#2a261e]">Nenhuma rolagem registrada ainda.</div>`;
+        return;
+      }
+      box.innerHTML = gameState.diceHistory.slice(0, 8).map(h => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slatecard border border-[#2d2820]">
+          <span class="text-parchment/80">${escapeHtml(h.label)}</span>
+          <span class="font-cinzel font-bold text-gold">${h.total}</span>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /*************************************************************************
+     * ROLADOR DE DADOS
+     *************************************************************************/
+    function rollDie(sides) {
+      return Math.floor(Math.random() * sides) + 1;
+    }
+
+    function handleManualDiceRoll(sides) {
+      const modKey = document.getElementById('dice-mod-select').value;
+      const raw = rollDie(sides);
+      let mod = 0;
+      let modLabel = '';
+
+      if (modKey !== 'NONE' && gameState.character) {
+        mod = getMod(gameState.character.stats[modKey] || 10);
+        modLabel = ` ${formatMod(mod)} (${modKey})`;
+      }
+
+      const total = raw + mod;
+      const box = document.getElementById('dice-result-box');
+      const numEl = document.getElementById('dice-result-num');
+      const detEl = document.getElementById('dice-result-detail');
+
+      box.classList.remove('animate-dice');
+      void box.offsetWidth; // trigger reflow
+      box.classList.add('animate-dice');
+
+      numEl.textContent = total;
+      detEl.textContent = `D${sides}: ${raw}${modLabel}`;
+
+      gameState.diceHistory.unshift({ label: `D${sides} (${raw}${modLabel})`, total });
+      const share = `rolou D${sides}: ${raw}${modLabel} = ${total}`;
+      if (net.role === 'client') net.host.send({ type: 'dice', text: share });
+      if (net.role === 'host') { gameState.messages.push({ role: 'system', text: `${me()} ${share}` }); renderAll(); }
+      saveGame();
+      renderDiceHistory();
+    }
+
+    function handleRequestedRoll(msgIdx) {
+      if (net.role === 'client') return net.host.send({ type: 'roll', idx: msgIdx });
+      resolveRoll(gameState.character, msgIdx);
+    }
+
+    function resolveRoll(ch, msgIdx) {
+      const msg = gameState.messages[msgIdx];
+      const p = msg && msg.rollPrompt;
+      if (!p || msg.rollDone || (p.jogador && p.jogador !== ch.name)) return;
+      const sides = parseInt(String(p.dado || 'd20').replace(/\D/g, ''), 10) || 20;
+      const attr = ATTR_NAMES[p.atributo] ? p.atributo : 'DES';
+      const mod = getMod(ch.stats[attr] || 10);
+      const raw = rollDie(sides);
+      const total = raw + mod;
+      msg.rollDone = true;
+      gameState.diceHistory.unshift({ label: `${ch.name}: ${attr} D${sides} (${raw}${formatMod(mod)})`, total });
+      submit(ch.name, `${ch.name} rolou ${raw} no d${sides} ${formatMod(mod)} (${attr}) = ${total}${p.cd ? ` (CD ${p.cd})` : ''} para ${p.motivo || 'o teste'}.`, true);
+    }
+
+    /*************************************************************************
+     * INTEGRAÇÃO GEMINI API (MESTRE IA)
+     *************************************************************************/
+    function buildSystemPrompt() {
+      const ch = gameState.character;
+      return `Você é o Mestre (Dungeon Master) de uma campanha clássica de RPG de mesa D&D Dark Fantasy em português brasileiro, chamada "Crônicas do Mestre".
+Personagens do grupo:
+${party().map(c => `- ${c.name}, ${c.race} ${c.cls}, Nível ${c.level}, HP ${c.hp}/${c.hpMax}, CA ${c.ac}, Ouro ${c.gold}. FOR ${c.stats.FOR}, DES ${c.stats.DES}, CON ${c.stats.CON}, INT ${c.stats.INT}, SAB ${c.stats.SAB}, CAR ${c.stats.CAR}. Itens: ${c.inventory.map(i => i.nome).join(', ')}`).join('\n')}
+As ações chegam no formato "Nome: ação". Dê espaço a todos os personagens.
+Cenário: ${gameState.scenario}.
+
+Regras obrigatórias:
+1. Escreva de forma imersiva, sombria e concisa (ideal para leitura em celular, 2 a 4 frases por turno).
+2. Controle NPCs, combates, exploração e consequências com justiça.
+3. Quando uma ação tiver risco real ou dificuldade, peça um teste usando "solicitar_rolagem".
+4. Responda EXCLUSIVAMENTE com um JSON válido (sem texto fora do JSON) seguindo exatamente este formato:
+{
+  "narrativa": "texto da cena",
+  "opcoes_rapidas": ["ação curta 1", "ação curta 2", "ação curta 3"],
+  "alteracoes": [ { "jogador": "nome", "hp_delta": 0, "xp_delta": 0, "ouro_delta": 0, "adicionar_itens": [], "remover_itens": [] } ],
+  "solicitar_rolagem": null
+}
+Se precisar pedir teste, use em "solicitar_rolagem":
+{ "jogador": "nome", "dado": "d20", "atributo": "DES", "cd": 12, "motivo": "abrir fechadura" }
+Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
+    }
+
+    function parseMasterJson(rawText) {
+      const cleaned = rawText
+        .replace(/```json/gi, '')
+        .replace(/```/g, '')
+        .trim();
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace === -1 || lastBrace === -1) throw new Error('JSON ausente');
+      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+
+    function applySheetChanges(changes, ch) {
+      if (!changes || typeof changes !== 'object') return;
+      if (!ch) return;
+
+      if (typeof changes.hp_delta === 'number' && changes.hp_delta !== 0) {
+        ch.hp = Math.max(0, Math.min(ch.hpMax, ch.hp + changes.hp_delta));
+        showToast(`${ch.name}: ` + (changes.hp_delta > 0 ? `+${changes.hp_delta} HP` : `${changes.hp_delta} HP`));
+      }
+      if (typeof changes.xp_delta === 'number' && changes.xp_delta !== 0) {
+        ch.xp = Math.max(0, ch.xp + changes.xp_delta);
+        const newLevel = Math.floor(ch.xp / 100) + 1;
+        if (newLevel > ch.level) {
+          ch.level = newLevel;
+          ch.hpMax += 4;
+          ch.hp = ch.hpMax;
+          showToast(`${ch.name}: ` + (`Nível ${ch.level} alcançado! HP restaurado!`));
+        }
+      }
+      if (typeof changes.ouro_delta === 'number' && changes.ouro_delta !== 0) {
+        ch.gold = Math.max(0, ch.gold + changes.ouro_delta);
+      }
+      if (Array.isArray(changes.adicionar_itens)) {
+        changes.adicionar_itens.forEach(item => {
+          const nome = typeof item === 'string' ? item : item.nome;
+          if (!nome) return;
+          const existing = ch.inventory.find(i => i.nome.toLowerCase() === nome.toLowerCase());
+          if (existing) existing.qtd += 1;
+          else ch.inventory.push({
+            nome,
+            qtd: 1,
+            tipo: /poção|elixir|erva/i.test(nome) ? 'consumivel' : 'equipamento',
+            cura: /poção|elixir/i.test(nome) ? 8 : undefined,
+            desc: 'Obtido durante a aventura.'
+          });
+        });
+      }
+      if (Array.isArray(changes.remover_itens)) {
+        changes.remover_itens.forEach(item => {
+          const nome = typeof item === 'string' ? item : item.nome;
+          const idx = ch.inventory.findIndex(i => i.nome.toLowerCase() === (nome || '').toLowerCase());
+          if (idx !== -1) {
+            ch.inventory[idx].qtd -= 1;
+            if (ch.inventory[idx].qtd <= 0) ch.inventory.splice(idx, 1);
+          }
+        });
+      }
+    }
+
+    async function callGeminiMaster(userMessage) {
+
+      const contents = [
+        ...gameState.apiHistory.slice(-10),
+        { role: 'user', parts: [{ text: userMessage }] }
+      ];
+
+      const payload = {
+        contents,
+        systemInstruction: { parts: [{ text: buildSystemPrompt() }] },
+        generationConfig: {
+          responseMimeType: 'application/json'
+        }
+      };
+
+      const messages = [
+        { role: 'system', content: payload.systemInstruction.parts[0].text },
+        ...payload.contents.map(c => ({ role: c.role === 'model' ? 'assistant' : 'user', content: c.parts[0].text }))
+      ];
+      const res = await puter.ai.chat(messages, { model: AI_MODEL });
+      const content = res && res.message && res.message.content;
+      const text = Array.isArray(content) ? content.map(c => c.text || '').join('') : String(content || '');
+      const a = text.indexOf('{'), b = text.lastIndexOf('}');
+      if (a < 0 || b < a) throw new Error('resposta inválida');
+      return JSON.parse(text.slice(a, b + 1));
+    }
+
+    function sendPlayerAction(actionText) {
+      const text = actionText.trim().slice(0, 500);
+      if (!text) return;
+      if (net.role === 'client') { net.host.send({ type: 'action', text }); return showToast('Ação enviada'); }
+      submit(me(), text);
+    }
+
+    // Ações que chegam enquanto o Mestre narra entram na fila e vão juntas no próximo turno.
+    function submit(author, text, isRoll = false) {
+      gameState.messages.push({ role: isRoll ? 'system' : 'player', author, text });
+      queue.push(isRoll ? text : `${author}: ${text}`);
+      gameState.quickActions = [];
+      if (gameState.isLoading) renderAll();
+      else runMaster();
+    }
+
+    async function runMaster() {
+      const state = gameState;
+      const batch = queue.splice(0);
+      const prompt = batch.join('\n');
+      state.isLoading = true;
+      renderAll();
+      try {
+        const reply = await callGeminiMaster(prompt);
+        if (state !== gameState) return; // o jogador saiu da mesa
+        state.apiHistory.push({ role: 'user', parts: [{ text: prompt }] });
+        state.apiHistory.push({ role: 'model', parts: [{ text: JSON.stringify(reply) }] });
+        (Array.isArray(reply.alteracoes) ? reply.alteracoes : []).forEach(a => applySheetChanges(a, findChar(a.jogador)));
+        const roll = reply.solicitar_rolagem || null;
+        if (roll) roll.jogador = (findChar(roll.jogador) || state.character).name;
+        state.messages.push({ role: 'dm', text: reply.narrativa || 'O silêncio pesa sobre o grupo.', rollPrompt: roll, rollDone: false });
+        state.quickActions = Array.isArray(reply.opcoes_rapidas) ? reply.opcoes_rapidas.slice(0, 3).map(String) : [];
+      } catch (err) {
+        if (state !== gameState) return;
+        state.messages.push({ role: 'system', text: `O Mestre não respondeu (${err.message || (err.error && err.error.message) || 'falha na IA'}). Tente de novo em instantes. Se persistir, o limite gratuito da sua conta Puter pode ter acabado.` });
+        state.quickActions = ['Continuar a cena'];
+      }
+      state.isLoading = false;
+      if (queue.length) return runMaster();
+      saveGame();
+      renderAll();
+    }
+
+    async function login() {
+      try {
+        if (!puter.auth.isSignedIn()) await puter.auth.signIn({ attempt_temp_user_creation: true });
+        return true;
+      } catch (e) {
+        showToast('Não foi possível conectar ao Mestre. Permita pop-ups e tente de novo.', 6000);
+        return false;
+      }
+    }
+
+    function newCharacter() {
+      const cls = CLASSES.find(c => c.id === createSelection.cls);
+      const stats = calculateStats(createSelection.race, createSelection.cls);
+      const hpMax = Math.max(8, cls.hpBase + getMod(stats.CON));
+      return {
+        name: document.getElementById('input-name').value.trim() || 'Aldric',
+        race: createSelection.race, cls: cls.id, icon: cls.icon,
+        level: 1, xp: 0, gold: 15, hp: hpMax, hpMax, ac: cls.acBase, stats,
+        inventory: JSON.parse(JSON.stringify(cls.items))
+      };
+    }
+
+    function showGame() {
+      document.getElementById('screen-create').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+    }
+
+    function startNewCampaign() {
+      const ch = newCharacter();
+      gameState = { started: true, scenario: createSelection.scenario, character: ch, party: { [ch.name]: ch },
+        messages: [], quickActions: [], apiHistory: [], diceHistory: [], isLoading: false };
+      queue = [`Inicie a campanha no cenário "${gameState.scenario}". Apresente a cena de abertura e ofereça 3 opções iniciais.`];
+      showGame();
+      switchTab('adventure');
+      runMaster();
+    }
+
+    /*************************************************************************
+     * MULTIPLAYER (PeerJS / WebRTC)
+     *************************************************************************/
+    function leaveRoom() {
+      const peer = net.peer;
+      net = { role: 'solo', peer: null, conns: new Map(), host: null, code: '' };
+      queue = [];
+      if (peer) peer.destroy();
+    }
+
+    function broadcast() {
+      if (net.role !== 'host') return;
+      const { messages, quickActions, isLoading, scenario, party: group } = gameState;
+      net.conns.forEach((name, conn) => {
+        if (conn.open) conn.send({ type: 'state', you: name, state: { messages, quickActions, isLoading, scenario, party: group } });
+      });
+    }
+
+    function hostRoom(savedCode) {
+      if (!window.Peer) return showToast('Multiplayer indisponível: falha ao carregar o PeerJS');
+      const code = savedCode || Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+      showToast('Abrindo sala...');
+      const peer = new Peer(ROOM_PREFIX + code);
+      net.peer = peer;
+      peer.on('open', () => {
+        if (net.role === 'host') return;
+        net.role = 'host';
+        net.code = code;
+        if (savedCode) { gameState.isLoading = false; showGame(); switchTab('adventure'); renderAll(); }
+        else startNewCampaign();
+        gameState.room = code;
+        saveGame();
+        renderAll();
+      });
+      peer.on('connection', conn => {
+        conn.on('data', d => onPlayerData(conn, d));
+        conn.on('close', () => {
+          const name = net.conns.get(conn);
+          if (net.conns.delete(conn)) { gameState.messages.push({ role: 'system', text: `${name} saiu da mesa.` }); renderAll(); }
+        });
+      });
+      peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); });
+      peer.on('error', e => showToast(`Erro na sala: ${e.type}`, 5000));
+    }
+
+    function onPlayerData(conn, d) {
+      if (!d || net.role !== 'host') return;
+      if (d.type === 'join') {
+        const c = d.character;
+        if (!c || !c.stats || !Array.isArray(c.inventory)) return;
+        const base = String(c.name).slice(0, 24);
+        let name = base;
+        const online = [me(), ...net.conns.values()];
+        for (let n = 2; online.includes(name); n++) name = `${base} ${n}`;
+        // mesmo nome de alguém ausente: retoma a ficha
+        if (!gameState.party[name]) gameState.party[name] = { ...c, name };
+        net.conns.set(conn, name);
+        gameState.messages.push({ role: 'system', text: `${name} entrou na mesa.` });
+        saveGame();
+        return renderAll();
+      }
+      const ch = gameState.party[net.conns.get(conn)];
+      if (!ch) return;
+      if (d.type === 'action') sendAs(ch, String(d.text));
+      if (d.type === 'roll') resolveRoll(ch, d.idx);
+      if (d.type === 'use') useItem(ch, d.idx);
+      if (d.type === 'dice') { gameState.messages.push({ role: 'system', text: `${ch.name} ${String(d.text).slice(0, 80)}` }); renderAll(); }
+    }
+
+    function sendAs(ch, text) {
+      if (text.trim()) submit(ch.name, text.trim().slice(0, 500));
+    }
+
+    function joinRoom() {
+      const code = document.getElementById('input-room').value.trim().toUpperCase();
+      if (code.length !== 6) return showToast('O código tem 6 caracteres');
+      if (!window.Peer) return showToast('Multiplayer indisponível: falha ao carregar o PeerJS');
+      leaveRoom();
+      const character = newCharacter();
+      const peer = new Peer();
+      net.peer = peer;
+      showToast('Conectando...');
+      peer.on('open', () => {
+        const conn = peer.connect(ROOM_PREFIX + code, { reliable: true });
+        net.host = conn;
+        conn.on('open', () => { net.role = 'client'; net.code = code; conn.send({ type: 'join', character }); });
+        conn.on('data', d => {
+          if (d.type !== 'state') return;
+          const first = !gameState.remote;
+          gameState = { ...d.state, started: true, remote: true, character: d.state.party[d.you], apiHistory: [], diceHistory: gameState.remote ? gameState.diceHistory : [] };
+          if (first) { showGame(); switchTab('adventure'); }
+          renderAll();
+        });
+        conn.on('close', () => showToast('Conexão com a sala encerrada. Entre novamente.', 6000));
+      });
+      peer.on('error', e => showToast(e.type === 'peer-unavailable' ? 'Sala não encontrada' : `Erro de conexão: ${e.type}`, 5000));
+    }
+
+    /*************************************************************************
+     * INICIALIZAÇÃO & EVENTOS
+     *************************************************************************/
+    window.addEventListener('load', () => {
+      renderCreateScreen();
+
+      document.getElementById('btn-start-game').addEventListener('click', async () => { if (await login()) { leaveRoom(); startNewCampaign(); } });
+      document.getElementById('btn-host').addEventListener('click', async () => { if (await login()) { leaveRoom(); hostRoom(); } });
+      document.getElementById('btn-join').addEventListener('click', joinRoom);
+      document.getElementById('input-room').value = new URLSearchParams(location.search).get('sala') || '';
+
+      document.getElementById('btn-continue-game').addEventListener('click', async () => {
+        const saved = loadGame();
+        if (saved && saved.started) {
+          if (!(await login())) return;
+          leaveRoom();
+          // saves antigos não têm "party"
+          saved.party = saved.party || { [saved.character.name]: saved.character };
+          saved.character = saved.party[saved.character.name];
+          saved.isLoading = false;
+          gameState = saved;
+          if (saved.room) return hostRoom(saved.room);
+          showGame();
+          switchTab('adventure');
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-reset-menu').addEventListener('click', () => {
+        leaveRoom();
+        gameState = { started: false, character: null, messages: [], diceHistory: [], isLoading: false };
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-create').classList.remove('hidden');
+        renderCreateScreen();
+      });
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const val = input.value.trim();
+        if (!val) return;
+        input.value = '';
+        sendPlayerAction(val);
+      });
+
+      document.querySelectorAll('.die-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleManualDiceRoll(Number(btn.dataset.die)));
+      });
+    });
+  </script>
+</body>
+</html>
