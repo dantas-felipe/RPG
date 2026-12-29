@@ -7,8 +7,9 @@
 - Limite de cinco membros validado no banco.
 - Lista de participantes e eventos sincronizados em tempo real.
 - Botão para iniciar exploração em grupo.
-- Chat multiplayer chama a Edge Function `process-turn`.
-- A Edge Function valida sessão, jogador e turno, chama Gemini no servidor e conclui o turno pela RPC protegida.
+- O jogador da vez registra a ação no Supabase; o banco valida a ordem de turnos.
+- O navegador do jogador da vez chama o Mestre com `puter.ai.chat`, preservando o provedor e a autenticação temporária do jogo original.
+- A Edge Function `process-turn` valida sessão, jogador, turno e ação pendente e grava a resposta do Puter pela RPC protegida. Nenhuma chave Gemini é necessária.
 - Eventos de ação e narrativa são reconstruídos para todos os membros da sala.
 
 ## Como testar o lobby
@@ -22,7 +23,7 @@
 Use sessões/navegadores diferentes para que cada participante tenha sua própria identidade anônima. Se abrir duas abas na mesma sessão, elas podem compartilhar o mesmo usuário autenticado e o banco as reconhecerá como o mesmo membro.
 
 ## O que ainda falta
-- Publicar a Edge Function `process-turn` no projeto Supabase e cadastrar `GEMINI_API_KEY` como secret.
+- Publicar a Edge Function `process-turn` no projeto Supabase (não é necessário cadastrar chave Gemini).
 - Testar com duas sessões independentes (dois navegadores/dispositivos).
 - Aplicar e sincronizar alterações de HP, XP, ouro e inventário no banco; nesta etapa a IA recebe as fichas, mas suas sugestões de alterações não são aplicadas.
 - Integrar testes de dados compartilhados e pedidos de rolagem.
@@ -37,7 +38,7 @@ Todo o trabalho está em `v2-multiplayer-turnos`. A branch principal `main` perm
 
 
 ## O que ainda falta
-- Publicar a Edge Function `process-turn` no projeto Supabase e cadastrar `GEMINI_API_KEY` como secret.
+- Publicar a Edge Function `process-turn` no projeto Supabase (sem chave Gemini).
 - Testar com duas sessões independentes (dois navegadores/dispositivos).
 - Aplicar e sincronizar alterações de HP, XP, ouro e inventário no banco; nesta etapa a IA recebe as fichas, mas suas sugestões de alterações não são aplicadas.
 - Integrar testes de dados compartilhados e pedidos de rolagem.
