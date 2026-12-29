@@ -903,7 +903,7 @@
     }
 
     /*************************************************************************
-     * INTEGRAÇÃO GEMINI API (MESTRE IA)
+     * INTEGRAÇÃO PUTER.JS (MESTRE IA)
      *************************************************************************/
     function buildSystemPrompt() {
       const ch = gameState.character;
@@ -988,7 +988,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
       }
     }
 
-    async function callGeminiMaster(userMessage) {
+    async function callPuterMaster(userMessage) {
 
       const contents = [
         ...gameState.apiHistory.slice(-10),
@@ -1031,7 +1031,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
         ).join('\\n');
         const prompt = (recentLog ? 'Histórico recente da mesa:\\n' + recentLog + '\\n\\n' : '') +
           (me() || gameState.character.name) + ': ' + text;
-        const reply = await callGeminiMaster(prompt);
+        const reply = await callPuterMaster(prompt);
         const result = await window.CronicasSupabase.completeTurn(net.roomId, actionId, reply);
         await syncSupabaseGame();
         if (result.result && result.result.solicitar_rolagem) {
@@ -1130,7 +1130,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
       state.isLoading = true;
       renderAll();
       try {
-        const reply = await callGeminiMaster(prompt);
+        const reply = await callPuterMaster(prompt);
         if (state !== gameState) return; // o jogador saiu da mesa
         state.apiHistory.push({ role: 'user', parts: [{ text: prompt }] });
         state.apiHistory.push({ role: 'model', parts: [{ text: JSON.stringify(reply) }] });
