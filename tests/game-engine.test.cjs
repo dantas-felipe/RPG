@@ -48,12 +48,13 @@ test('impede ação fora da vez e avança após resposta do mestre', () => {
 
 test('iniciativa usa D20 mais modificador de Destreza', () => {
   let state = engine.startExploration(roomWithPlayers(2));
-  const rolls = [10, 10, 15];
+  state.players[1].character.stats.DES = 16;
+  const rolls = [10, 10, 10];
   let i = 0;
   state = engine.startCombat(state, [{ id: 'e1', name: 'Goblin', dexterity: 10, hp: 8 }], () => rolls[i++]);
   const first = state.combatants[0];
   assert.equal(first.id, 'p2');
-  assert.equal(first.initiative, 15);
+  assert.equal(first.initiative, 13);
 });
 
 test('combate termina quando todos os inimigos são derrotados', () => {
