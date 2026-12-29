@@ -3,11 +3,13 @@
 ## O que está conectado nesta etapa
 - Cliente Supabase carregado pelo `index.html`.
 - Login anônimo automático usando a opção Anonymous do Supabase Auth.
-- Criação de sala por `create_game_room`.
-- Entrada por código usando `join_game_room`.
-- Validação de limite de cinco membros feita no banco.
-- Consulta e atualização em tempo real da lista de participantes.
-- Compartilhamento do convite com código da sala.
+- Criação de sala por `create_game_room` e entrada por código com `join_game_room`.
+- Limite de cinco membros validado no banco.
+- Lista de participantes e eventos sincronizados em tempo real.
+- Botão para iniciar exploração em grupo.
+- Chat multiplayer chama a Edge Function `process-turn`.
+- A Edge Function valida sessão, jogador e turno, chama Gemini no servidor e conclui o turno pela RPC protegida.
+- Eventos de ação e narrativa são reconstruídos para todos os membros da sala.
 
 ## Como testar o lobby
 1. Publique/acesse a branch `v2-multiplayer-turnos` (não a `main`).
@@ -32,3 +34,15 @@ Não iniciar a campanha multiplayer nem expor uma chave `service_role` no navega
 
 ## Branch
 Todo o trabalho está em `v2-multiplayer-turnos`. A branch principal `main` permanece sem alterações por esta integração.
+
+
+## O que ainda falta
+- Publicar a Edge Function `process-turn` no projeto Supabase e cadastrar `GEMINI_API_KEY` como secret.
+- Testar com duas sessões independentes (dois navegadores/dispositivos).
+- Aplicar e sincronizar alterações de HP, XP, ouro e inventário no banco; nesta etapa a IA recebe as fichas, mas suas sugestões de alterações não são aplicadas.
+- Integrar testes de dados compartilhados e pedidos de rolagem.
+- Implementar combate compartilhado com iniciativa D20 + modificador de Destreza.
+- Implementar reconexão e tratamento de jogadores que desconectam durante uma partida.
+- Rodar testes automatizados e validação real no navegador.
+
+**Não considerar pronto para produção:** ainda não houve teste de ponta a ponta, auditoria de segurança nem publicação da função. A branch principal `main` continua sem alterações.
