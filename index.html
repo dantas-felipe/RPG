@@ -1231,6 +1231,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
         if (event.type === 'members') refreshSupabaseLobby();
         if (event.type === 'event') syncSupabaseGame().catch(err => console.warn('Falha ao sincronizar partida:', err));
       });
+      await syncSupabaseGame();
       renderSupabaseLobby();
       showToast(role === 'host' ? 'Sala criada!' : 'Você entrou na sala!');
     }
