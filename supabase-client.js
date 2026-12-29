@@ -110,16 +110,15 @@
     return data;
   }
 
-  async function processTurn(roomId, action, actionId) {
+  async function completeTurn(roomId, actionId, masterResult) {
     const sb = getClient();
     await ensureAnonymousSession();
-    const id = actionId || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
     const { data, error } = await sb.functions.invoke('process-turn', {
-      body: { room_id: roomId, action: String(action || ''), action_id: id }
+      body: { room_id: roomId, action_id: actionId, master_result: masterResult }
     });
     if (error) {
       const detail = data && data.error;
-      throw new Error(detail || error.message || 'Falha ao processar o turno.');
+      throw new Error(detail || error.message || 'Falha ao concluir o turno.');
     }
     if (!data || !data.success) throw new Error((data && data.error) || 'O Mestre não concluiu o turno.');
     return data;
@@ -144,6 +143,6 @@
 
   window.CronicasSupabase = Object.freeze({
     ensureAnonymousSession, createRoom, joinRoom, getRoom, getMembers, getEvents,
-    startExploration, submitExplorationAction, processTurn, subscribeRoom, leaveRealtime
+    startExploration, submitExplorationAction, completeTurn, subscribeRoom, leaveRealtime
   });
 })();
