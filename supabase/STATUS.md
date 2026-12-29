@@ -21,16 +21,16 @@
 
 Use sessões/navegadores diferentes para que cada participante tenha sua própria identidade anônima. Se abrir duas abas na mesma sessão, elas podem compartilhar o mesmo usuário autenticado e o banco as reconhecerá como o mesmo membro.
 
-## O que ainda NÃO está pronto
-O lobby não significa que a partida cooperativa já esteja concluída. Ainda faltam:
-- Tela de jogo compartilhada com estado de campanha persistido.
-- Envio de ações somente pelo jogador da vez e avanço após a resposta do Mestre.
-- Função server-side que chama a IA e conclui a ação com a RPC protegida.
-- Combate compartilhado com iniciativa D20 + modificador de Destreza.
-- Sincronização de mensagens, fichas, inventário, rolagens e reconexão.
-- Testes reais com 2 a 5 jogadores.
+## O que ainda falta
+- Publicar a Edge Function `process-turn` no projeto Supabase e cadastrar `GEMINI_API_KEY` como secret.
+- Testar com duas sessões independentes (dois navegadores/dispositivos).
+- Aplicar e sincronizar alterações de HP, XP, ouro e inventário no banco; nesta etapa a IA recebe as fichas, mas suas sugestões de alterações não são aplicadas.
+- Integrar testes de dados compartilhados e pedidos de rolagem.
+- Implementar combate compartilhado com iniciativa D20 + modificador de Destreza.
+- Implementar reconexão e tratamento de jogadores que desconectam durante uma partida.
+- Rodar testes automatizados e validação real no navegador.
 
-Não iniciar a campanha multiplayer nem expor uma chave `service_role` no navegador. A chave Publishable usada em `supabase-client.js` é pública por projeto; segredos da IA e service role devem ficar apenas em Supabase Edge Function Secrets.
+**Não considerar pronto para produção:** ainda não houve teste de ponta a ponta, auditoria de segurança nem publicação da função.
 
 ## Branch
 Todo o trabalho está em `v2-multiplayer-turnos`. A branch principal `main` permanece sem alterações por esta integração.
