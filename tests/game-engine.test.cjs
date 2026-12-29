@@ -59,7 +59,8 @@ test('iniciativa usa D20 mais modificador de Destreza', () => {
 
 test('combate termina quando todos os inimigos são derrotados', () => {
   let state = engine.startExploration(roomWithPlayers(1));
-  state = engine.startCombat(state, [{ id: 'e1', name: 'Goblin', hp: 4 }], () => 10);
+  state.players[0].character.stats.DES = 14;
+  state = engine.startCombat(state, [{ id: 'e1', name: 'Goblin', dexterity: 10, hp: 4 }], () => 10);
   state = engine.completeCombatTurn(state, 'p1', { targetId: 'e1', hpDelta: 4 });
   assert.equal(state.status, 'combat-ended');
   assert.equal(state.currentTurnId, null);
