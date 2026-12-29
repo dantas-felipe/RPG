@@ -80,6 +80,16 @@
     return data || [];
   }
 
+  async function getEvents(roomId) {
+    const sb = getClient();
+    await ensureAnonymousSession();
+    const { data, error } = await sb.from('game_events')
+      .select('revision,event_type,payload,actor_member_id,created_at')
+      .eq('room_id', roomId).order('revision');
+    if (error) throw error;
+    return data || [];
+  }
+
   async function startExploration(roomId) {
     const sb = getClient();
     await ensureAnonymousSession();
@@ -133,7 +143,7 @@
   }
 
   window.CronicasSupabase = Object.freeze({
-    ensureAnonymousSession, createRoom, joinRoom, getRoom, getMembers,
+    ensureAnonymousSession, createRoom, joinRoom, getRoom, getMembers, getEvents,
     startExploration, submitExplorationAction, processTurn, subscribeRoom, leaveRealtime
   });
 })();
