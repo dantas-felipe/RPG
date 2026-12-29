@@ -23,23 +23,21 @@ A primeira integração usa Supabase Auth. Ative **Authentication → Providers 
 - A conclusão de turno é exclusiva do backend com service role; a chave não vai para o navegador.
 - As Edge Functions e os segredos de IA serão configurados no painel Supabase, fora do repositório.
 
-## 5. Publicar o Mestre IA no servidor
+## 5. Publicar a conclusão segura do turno
 
-A função `supabase/functions/process-turn/index.ts` executa o turno com segurança. Ela exige uma chave própria do Google Gemini guardada como segredo no Supabase; não coloque essa chave no HTML, no JavaScript ou no GitHub.
+O Mestre continua usando o **Puter.js**, como no jogo original. Não crie chave Gemini nem configure segredo de IA no Supabase. O navegador do jogador que está com a vez chama `puter.ai.chat`; o Supabase apenas valida a sessão, confirma a ação pendente e grava o resultado estruturado.
 
 1. Instale o Supabase CLI e faça login: `supabase login`.
 2. Na pasta do projeto, vincule o repositório ao projeto: `supabase link --project-ref racrcbszjypefpacvdhe`.
-3. Configure a chave diretamente no terminal, substituindo o texto pelo valor da sua chave: `supabase secrets set GEMINI_API_KEY=SUA_CHAVE_DO_GEMINI`.
-4. (Opcional) Defina o modelo: `supabase secrets set GEMINI_MODEL=gemini-2.5-flash`.
-5. Publique a função: `supabase functions deploy process-turn`.
+3. Publique a função: `supabase functions deploy process-turn`.
 
-O Supabase fornece à Edge Function as variáveis internas `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. Não copie a service role para lugar nenhum do frontend.
+O Supabase fornece à Edge Function as variáveis internas `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. A chave service role permanece somente no ambiente da função e nunca deve ser copiada para o frontend.
 
 ## 6. Situação da integração
 
 - O lobby e as salas usam Supabase.
-- O cliente agora tem o método `processTurn` para chamar a Edge Function.
-- A função valida o usuário, a sala e o turno, chama o Gemini no servidor e conclui a ação via RPC protegida.
+- O cliente registra a ação com `submitExplorationAction` e chama `completeTurn` após o retorno do Puter.js.
+- A função valida o usuário, a sala, o turno e o identificador da ação pendente; depois conclui via RPC protegida.
 - O chat da branch de testes já chama `process-turn` e reconstrói a narrativa a partir dos eventos compartilhados.
 - As alterações mecânicas de ficha, rolagens compartilhadas e combate ainda não estão integrados.
-- Para usar a função, primeiro publique-a e configure `GEMINI_API_KEY` conforme as instruções acima.
+- Para usar a função, publique-a conforme as instruções acima. Não é necessária `GEMINI_API_KEY`.
