@@ -22,7 +22,7 @@ O motor no navegador é apenas uma base compartilhada e não é uma fronteira de
 ## Próximas etapas
 1. Integrar o painel de turnos à interface e conectar ações ao motor.
 2. Criar backend autoritativo e persistência de campanhas.
-3. Migrar a chamada do mestre IA para função server-side, mantendo segredo de API fora do navegador.
+3. Preservar Puter.js como provedor de IA; o jogador ativo chama o Mestre no próprio navegador e o backend valida/grava a conclusão do turno.
 4. Sincronizar eventos e reconexão via realtime.
 5. Testar 2–5 clientes reais antes de publicar.
 
