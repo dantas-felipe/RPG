@@ -40,5 +40,6 @@ O Supabase fornece à Edge Function as variáveis internas `SUPABASE_URL`, `SUPA
 - O lobby e as salas usam Supabase.
 - O cliente agora tem o método `processTurn` para chamar a Edge Function.
 - A função valida o usuário, a sala e o turno, chama o Gemini no servidor e conclui a ação via RPC protegida.
-- A ligação do chat/interface do jogo ao novo fluxo e a sincronização completa das fichas ainda precisam ser implementadas.
+- O chat da branch de testes já chama `process-turn` e reconstrói a narrativa a partir dos eventos compartilhados.
+- As alterações mecânicas de ficha, rolagens compartilhadas e combate ainda não estão integrados.
 - Para usar a função, primeiro publique-a e configure `GEMINI_API_KEY` conforme as instruções acima.
