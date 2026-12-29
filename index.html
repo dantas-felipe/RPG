@@ -1021,10 +1021,21 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
       gameState.isLoading = true;
       renderAll();
       try {
-        const result = await window.CronicasSupabase.processTurn(net.roomId, text);
+        // O Supabase registra a ação e confirma o turno antes de chamar o Mestre.
+        const pending = await window.CronicasSupabase.submitExplorationAction(net.roomId, text);
+        const actionId = pending && pending.id;
+        if (!actionId) throw new Error('O servidor não confirmou a ação pendente.');
+        if (!(await login())) throw new Error('Entre no Puter para chamar o Mestre IA.');
+        const recentLog = gameState.messages.slice(-12).map(m =>
+          (m.author ? m.author + ': ' : '') + String(m.text || '')
+        ).join('\\n');
+        const prompt = (recentLog ? 'Histórico recente da mesa:\\n' + recentLog + '\\n\\n' : '') +
+          (me() || gameState.character.name) + ': ' + text;
+        const reply = await callGeminiMaster(prompt);
+        const result = await window.CronicasSupabase.completeTurn(net.roomId, actionId, reply);
         await syncSupabaseGame();
         if (result.result && result.result.solicitar_rolagem) {
-          showToast('O Mestre solicitou uma rolagem. A integração de testes compartilhados será a próxima etapa.', 6000);
+          showToast('O Mestre solicitou uma rolagem. Os testes compartilhados serão integrados na próxima etapa.', 6000);
         }
       } catch (err) {
         showToast(err.message || 'Não foi possível processar a ação.', 6500);
