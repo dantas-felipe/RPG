@@ -1,0 +1,32 @@
+name: Multiplayer checks
+
+on:
+  push:
+    branches:
+      - v2-multiplayer-turnos
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run deterministic game engine tests
+        run: node tests/game-engine.test.cjs
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check Supabase Edge Function
+        run: deno check supabase/functions/process-turn/index.ts
