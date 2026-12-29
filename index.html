@@ -174,6 +174,7 @@
             </div>
             <div id="lobby-members" class="space-y-1 text-xs text-parchment/80"></div>
             <p id="lobby-status" class="text-[10px] text-parchment/55">Aguardando jogadores...</p>
+            <button id="lobby-start" type="button" class="w-full py-2.5 rounded-lg bg-gold text-obsidian text-xs font-bold">Iniciar aventura em grupo</button>
             <button id="lobby-leave" type="button" class="w-full py-2 rounded-lg border border-[#514334] text-[11px] text-parchment/70">Sair da sala</button>
           </div>
         </div>
@@ -1014,9 +1015,90 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
       return JSON.parse(text.slice(a, b + 1));
     }
 
+    async function processSupabaseAction(actionText) {
+      const text = String(actionText || '').trim().slice(0, 500);
+      if (!text || !net.supabase || !net.roomId || gameState.isLoading) return;
+      gameState.isLoading = true;
+      renderAll();
+      try {
+        const result = await window.CronicasSupabase.processTurn(net.roomId, text);
+        await syncSupabaseGame();
+        if (result.result && result.result.solicitar_rolagem) {
+          showToast('O Mestre solicitou uma rolagem. A integração de testes compartilhados será a próxima etapa.', 6000);
+        }
+      } catch (err) {
+        showToast(err.message || 'Não foi possível processar a ação.', 6500);
+      } finally {
+        gameState.isLoading = false;
+        renderAll();
+      }
+    }
+
+    async function syncSupabaseGame() {
+      if (!net.supabase || !net.roomId) return;
+      const [room, members, events] = await Promise.all([
+        window.CronicasSupabase.getRoom(net.roomId),
+        window.CronicasSupabase.getMembers(net.roomId),
+        window.CronicasSupabase.getEvents(net.roomId)
+      ]);
+      net.members = members;
+      const group = {};
+      members.forEach(m => {
+        const c = m.character && typeof m.character === 'object' ? { ...m.character } : {};
+        c.name = c.name || m.player_name;
+        if (c.name) group[c.name] = c;
+      });
+      gameState.party = group;
+      const mine = members.find(m => m.id === net.memberId);
+      if (mine && mine.character) gameState.character = group[mine.character.name || mine.player_name] || gameState.character;
+      gameState.scenario = gameState.scenario || (members[0] && members[0].character && members[0].character.scenario) || createSelection.scenario;
+      gameState.started = room.phase !== 'lobby';
+      gameState.messages = [];
+      events.forEach(ev => {
+        const p = ev.payload || {};
+        if (ev.event_type === 'player_action_submitted') {
+          const actor = members.find(m => m.id === p.member_id || m.id === ev.actor_member_id);
+          gameState.messages.push({ role: 'player', author: actor ? actor.player_name : 'Jogador', text: p.text || 'Ação enviada.' });
+        }
+        if (ev.event_type === 'master_action_completed') {
+          const result = p.result || {};
+          if (result.narrativa) gameState.messages.push({
+            role: 'dm', text: result.narrativa,
+            rollPrompt: result.solicitar_rolagem || null, rollDone: false
+          });
+          gameState.quickActions = Array.isArray(result.opcoes_rapidas) ? result.opcoes_rapidas : [];
+        }
+      });
+      if (gameState.started) {
+        document.getElementById('screen-create').classList.add('hidden');
+        document.getElementById('screen-game').classList.remove('hidden');
+        switchTab('adventure');
+        renderAll();
+      }
+      renderSupabaseLobby();
+    }
+
+    async function startSupabaseExploration() {
+      if (!net.supabase || !net.roomId) return;
+      const button = document.getElementById('lobby-start');
+      button.disabled = true;
+      button.textContent = 'Preparando aventura...';
+      try {
+        await window.CronicasSupabase.startExploration(net.roomId);
+        await syncSupabaseGame();
+        await processSupabaseAction('Inicie a campanha no cenário "' + gameState.scenario + '". Apresente a cena de abertura do grupo e ofereça três opções iniciais.');
+      } catch (err) {
+        showToast(err.message || 'Não foi possível iniciar a aventura.', 6500);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Iniciar aventura em grupo';
+      }
+    }
+
     function sendPlayerAction(actionText) {
       const text = actionText.trim().slice(0, 500);
       if (!text) return;
+      if (net.supabase) return processSupabaseAction(text);
       if (net.role === 'client') { net.host.send({ type: 'action', text }); return showToast('Ação enviada'); }
       submit(me(), text);
     }
@@ -1141,12 +1223,13 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
       net.members = [];
       gameState = {
         started: false, character, party: { [character.name]: character },
-        scenario: createSelection.scenario, messages: [], quickActions: [],
+        scenario: character.scenario || createSelection.scenario, messages: [], quickActions: [],
         apiHistory: [], diceHistory: [], isLoading: false, room: code
       };
       await refreshSupabaseLobby();
       await window.CronicasSupabase.subscribeRoom(roomId, event => {
         if (event.type === 'members') refreshSupabaseLobby();
+        if (event.type === 'event') syncSupabaseGame().catch(err => console.warn('Falha ao sincronizar partida:', err));
       });
       renderSupabaseLobby();
       showToast(role === 'host' ? 'Sala criada!' : 'Você entrou na sala!');
@@ -1158,6 +1241,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
         leaveRoom();
         showToast('Criando sala...');
         const character = newCharacter();
+        character.scenario = createSelection.scenario;
         const room = await window.CronicasSupabase.createRoom(character.name, character);
         await connectSupabaseRoom(room.room_id, room.room_code, 'host', room.member_id, character);
       } catch (err) {
@@ -1258,6 +1342,7 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
         navigator.clipboard.writeText(invite).then(() => showToast('Convite copiado!'), () => showToast('Código da sala: ' + net.code));
       });
       document.getElementById('lobby-leave').addEventListener('click', () => { leaveRoom(); showToast('Você saiu da sala.'); });
+      document.getElementById('lobby-start').addEventListener('click', startSupabaseExploration);
       document.getElementById('btn-join').addEventListener('click', joinRoom);
       document.getElementById('input-room').value = new URLSearchParams(location.search).get('sala') || '';
 
