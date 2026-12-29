@@ -53,30 +53,37 @@ alter table public.game_rooms enable row level security;
 alter table public.game_room_members enable row level security;
 alter table public.game_events enable row level security;
 
+-- Helper SECURITY DEFINER evita recursão nas policies de game_room_members.
+create or replace function public.is_game_room_member(p_room_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, auth
+as $
+  select exists (
+    select 1 from public.game_room_members m
+    where m.room_id = p_room_id and m.user_id = auth.uid()
+  );
+$;
+revoke all on function public.is_game_room_member(uuid) from public;
+grant execute on function public.is_game_room_member(uuid) to authenticated;
+
 -- Acesso de leitura apenas para membros autenticados da sala.
 drop policy if exists "room members can read rooms" on public.game_rooms;
 create policy "room members can read rooms" on public.game_rooms
 for select to authenticated
-using (exists (
-  select 1 from public.game_room_members m
-  where m.room_id = game_rooms.id and m.user_id = auth.uid()
-));
+using (public.is_game_room_member(id));
 
 drop policy if exists "members can read room roster" on public.game_room_members;
 create policy "members can read room roster" on public.game_room_members
 for select to authenticated
-using (exists (
-  select 1 from public.game_room_members m
-  where m.room_id = game_room_members.room_id and m.user_id = auth.uid()
-));
+using (public.is_game_room_member(room_id));
 
 drop policy if exists "members can read room events" on public.game_events;
 create policy "members can read room events" on public.game_events
 for select to authenticated
-using (exists (
-  select 1 from public.game_room_members m
-  where m.room_id = game_events.room_id and m.user_id = auth.uid()
-));
+using (public.is_game_room_member(room_id));
 
 -- Escritas de estado são feitas somente por RPCs SECURITY DEFINER.
 revoke insert, update, delete on public.game_rooms from anon, authenticated;
@@ -139,8 +146,9 @@ begin
   if not found then raise exception 'Sala não encontrada.'; end if;
   if v_room.status not in ('lobby','active') then raise exception 'Esta sala não aceita jogadores.'; end if;
   if exists(select 1 from game_room_members where room_id=v_room.id and user_id=v_user) then
-    select id, seat into v_member_id, v_seat from game_room_members
-    where room_id=v_room.id and user_id=v_user;
+    update game_room_members set connected=true
+    where room_id=v_room.id and user_id=v_user
+    returning id, seat into v_member_id, v_seat;
     return query select v_room.id,v_room.room_code,v_member_id,v_seat;
     return;
   end if;
