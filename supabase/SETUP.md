@@ -23,5 +23,22 @@ A primeira integração usa Supabase Auth. Ative **Authentication → Providers 
 - A conclusão de turno é exclusiva do backend com service role; a chave não vai para o navegador.
 - As Edge Functions e os segredos de IA serão configurados no painel Supabase, fora do repositório.
 
-## 5. Próxima integração
-Depois de aplicar o SQL e fornecer Project URL + Publishable/anon key, integrar autenticação anônima, criar/entrar em salas e sincronizar lista de membros/eventos na interface atual.
+## 5. Publicar o Mestre IA no servidor
+
+A função `supabase/functions/process-turn/index.ts` executa o turno com segurança. Ela exige uma chave própria do Google Gemini guardada como segredo no Supabase; não coloque essa chave no HTML, no JavaScript ou no GitHub.
+
+1. Instale o Supabase CLI e faça login: `supabase login`.
+2. Na pasta do projeto, vincule o repositório ao projeto: `supabase link --project-ref racrcbszjypefpacvdhe`.
+3. Configure a chave diretamente no terminal, substituindo o texto pelo valor da sua chave: `supabase secrets set GEMINI_API_KEY=SUA_CHAVE_DO_GEMINI`.
+4. (Opcional) Defina o modelo: `supabase secrets set GEMINI_MODEL=gemini-2.5-flash`.
+5. Publique a função: `supabase functions deploy process-turn`.
+
+O Supabase fornece à Edge Function as variáveis internas `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. Não copie a service role para lugar nenhum do frontend.
+
+## 6. Situação da integração
+
+- O lobby e as salas usam Supabase.
+- O cliente agora tem o método `processTurn` para chamar a Edge Function.
+- A função valida o usuário, a sala e o turno, chama o Gemini no servidor e conclui a ação via RPC protegida.
+- A ligação do chat/interface do jogo ao novo fluxo e a sincronização completa das fichas ainda precisam ser implementadas.
+- Para usar a função, primeiro publique-a e configure `GEMINI_API_KEY` conforme as instruções acima.
