@@ -1028,8 +1028,8 @@ Use apenas FOR, DES, CON, INT, SAB ou CAR em "atributo".`;
         if (!(await login())) throw new Error('Entre no Puter para chamar o Mestre IA.');
         const recentLog = gameState.messages.slice(-12).map(m =>
           (m.author ? m.author + ': ' : '') + String(m.text || '')
-        ).join('\\n');
-        const prompt = (recentLog ? 'Histórico recente da mesa:\\n' + recentLog + '\\n\\n' : '') +
+        ).join('\n');
+        const prompt = (recentLog ? 'Histórico recente da mesa:\\n' + recentLog + '\n\n' : '') +
           (me() || gameState.character.name) + ': ' + text;
         const reply = await callPuterMaster(prompt);
         const result = await window.CronicasSupabase.completeTurn(net.roomId, actionId, reply);
